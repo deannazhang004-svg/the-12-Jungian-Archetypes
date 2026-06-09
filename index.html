@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>荣格12人格原型测试</title>
+  <style>
+    :root {
+      --bg: #f6f7f4;
+      --paper: #ffffff;
+      --ink: #20231f;
+      --muted: #697064;
+      --line: #dde2d7;
+      --green: #537a5a;
+      --green-dark: #2f5b3b;
+      --gold: #c1913b;
+      --blue: #4d6f88;
+      --rose: #b46668;
+      --shadow: 0 18px 50px rgba(32, 35, 31, .10);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(83, 122, 90, .08), transparent 340px),
+        var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+      line-height: 1.55;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .shell {
+      width: min(1120px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 36px 0 56px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: end;
+      padding: 28px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      color: var(--green-dark);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 18px;
+      align-items: start;
+      margin-top: 18px;
+    }
+
+    main, aside {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    main { padding: 18px; }
+
+    aside {
+      position: sticky;
+      top: 16px;
+      padding: 18px;
+    }
+
+    .progress-text {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .progress {
+      width: 100%;
+      height: 10px;
+      overflow: hidden;
+      background: #eef1ea;
+      border-radius: 999px;
+    }
+
+    .progress i {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--gold));
+      border-radius: inherit;
+      transition: width .25s ease;
+    }
+
+    form {
+      display: grid;
+      gap: 12px;
+    }
+
+    .question {
+      display: none;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .question.is-active {
+      display: grid;
+    }
+
+    .question.needs-answer {
+      border-color: rgba(180, 102, 104, .72);
+      box-shadow: 0 0 0 3px rgba(180, 102, 104, .10);
+    }
+
+    .q-text {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      font-size: 15px;
+    }
+
+    .q-num {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      color: var(--green-dark);
+      background: #edf3ea;
+      border-radius: 50%;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(5, 42px);
+      gap: 8px;
+    }
+
+    .score-legend {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(5, 42px);
+      gap: 8px;
+      margin-top: -8px;
+      justify-content: end;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .score-legend span {
+      display: block;
+    }
+
+    .choice {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--muted);
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+      user-select: none;
+    }
+
+    .choice input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      cursor: pointer;
+    }
+
+    .choice:has(input:checked) {
+      color: #fff;
+      background: var(--green);
+      border-color: var(--green);
+      transform: translateY(-1px);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 18px 2px 2px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: var(--radius);
+      padding: 13px 18px;
+      color: #fff;
+      background: var(--green-dark);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      color: var(--green-dark);
+      background: #edf3ea;
+    }
+
+    button.is-hidden {
+      display: none;
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible,
+    input:focus-visible + span,
+    .choice:has(input:focus-visible) {
+      outline: 3px solid rgba(193, 145, 59, .34);
+      outline-offset: 2px;
+    }
+
+    .result-panel {
+      display: none;
+      margin-top: 18px;
+      padding: 22px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .result-panel.is-visible { display: block; }
+
+    .submit-page {
+      display: none;
+      min-height: 360px;
+      place-items: center;
+      padding: 28px;
+      text-align: center;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .submit-page.is-active {
+      display: grid;
+    }
+
+    .submit-page h2 {
+      margin: 0 0 10px;
+      font-size: 28px;
+    }
+
+    .submit-page p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .submit-page button {
+      min-width: 180px;
+      margin-top: 18px;
+      font-size: 17px;
+    }
+
+    .top-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 18px;
+      padding: 20px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--green-dark), var(--blue));
+      border-radius: var(--radius);
+    }
+
+    .top-card small {
+      display: block;
+      margin-bottom: 7px;
+      opacity: .82;
+      font-weight: 700;
+    }
+
+    .top-card h3 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.1;
+    }
+
+    .top-card p {
+      margin: 0;
+      max-width: 700px;
+      opacity: .88;
+    }
+
+    .top-score {
+      min-width: 112px;
+      text-align: center;
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .top-score span {
+      display: block;
+      margin-top: 4px;
+      font-size: 13px;
+      opacity: .78;
+    }
+
+    .bars {
+      display: grid;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr) 58px;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .bar-row.is-top {
+      border-color: rgba(193, 145, 59, .72);
+      background: #fffaf0;
+    }
+
+    .name {
+      min-width: 0;
+      font-weight: 800;
+    }
+
+    .name small {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .track {
+      height: 13px;
+      overflow: hidden;
+      background: #eef1ea;
+      border-radius: 999px;
+    }
+
+    .fill {
+      height: 100%;
+      width: 0;
+      background: var(--green);
+      border-radius: inherit;
+      transition: width .5s ease;
+    }
+
+    .is-top .fill {
+      background: linear-gradient(90deg, var(--gold), var(--rose));
+    }
+
+    .score {
+      text-align: right;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .interpretation {
+      margin-top: 18px;
+      padding: 16px;
+      color: var(--muted);
+      background: #f8faf6;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      font-size: 14px;
+    }
+
+    .interpretation b { color: var(--ink); }
+
+    .detail-card {
+      margin-top: 18px;
+      padding: 20px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .detail-card h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+
+    .detail-card .detail-lead {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .people-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .person-pill {
+      padding: 7px 10px;
+      color: var(--green-dark);
+      background: #edf3ea;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .trait-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .trait {
+      padding: 12px;
+      background: #f8faf6;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .trait b {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--green-dark);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .trait span {
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    @media (max-width: 880px) {
+      header, .layout, .top-card {
+        grid-template-columns: 1fr;
+      }
+
+      aside { position: static; }
+
+      .question {
+        grid-template-columns: 1fr;
+      }
+
+      .choices {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .score-legend {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .choice {
+        width: 100%;
+        border-radius: var(--radius);
+      }
+
+      .bar-row {
+        grid-template-columns: 118px minmax(0, 1fr) 48px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        background: var(--bg);
+        padding-bottom: 92px;
+      }
+
+      .shell {
+        width: min(100vw - 20px, 520px);
+        padding: 10px 0 26px;
+      }
+
+      header {
+        gap: 14px;
+        padding: 18px 16px;
+        border-radius: 0 0 var(--radius) var(--radius);
+        box-shadow: 0 8px 24px rgba(32, 35, 31, .08);
+      }
+
+      .eyebrow {
+        margin-bottom: 8px;
+        font-size: 12px;
+      }
+
+      h1 {
+        margin-bottom: 10px;
+        font-size: 30px;
+      }
+
+      .layout {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      main,
+      aside,
+      .result-panel {
+        border-radius: var(--radius);
+        box-shadow: 0 8px 22px rgba(32, 35, 31, .06);
+      }
+
+      main {
+        padding: 10px;
+      }
+
+      aside {
+        position: sticky;
+        z-index: 4;
+        top: 0;
+        order: -1;
+        padding: 12px;
+      }
+
+      form {
+        gap: 10px;
+      }
+
+      .question {
+        gap: 12px;
+        padding: 14px 12px;
+        min-height: calc(100vh - 235px);
+        align-content: center;
+      }
+
+      .q-text {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 9px;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+
+      .q-num {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+      }
+
+      .choices {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 7px;
+      }
+
+      .score-legend {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 7px;
+        margin-top: -5px;
+        font-size: 10px;
+      }
+
+      .choice {
+        min-height: 46px;
+        height: 46px;
+        font-size: 16px;
+        border-radius: var(--radius);
+      }
+
+      .actions {
+        position: fixed;
+        z-index: 10;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+        align-items: center;
+        padding: 12px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        background: rgba(255, 255, 255, .94);
+        border-top: 1px solid var(--line);
+        backdrop-filter: blur(12px);
+      }
+
+      .action-buttons {
+        gap: 8px;
+      }
+
+      .hint {
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      button {
+        min-height: 46px;
+        padding: 12px 14px;
+        white-space: nowrap;
+      }
+
+      button.secondary {
+        padding-inline: 12px;
+      }
+
+      .submit-page {
+        min-height: calc(100vh - 235px);
+        padding: 22px 16px;
+      }
+
+      .submit-page h2 {
+        font-size: 24px;
+      }
+
+      .result-panel {
+        margin-top: 10px;
+        padding: 12px;
+        scroll-margin-top: 68px;
+      }
+
+      .top-card {
+        gap: 14px;
+        padding: 16px;
+      }
+
+      .top-card h3 {
+        font-size: 24px;
+      }
+
+      .top-card p {
+        font-size: 14px;
+      }
+
+      .top-score {
+        min-width: 0;
+        text-align: left;
+        font-size: 36px;
+      }
+
+      .bar-row {
+        grid-template-columns: 1fr 54px;
+        gap: 8px 10px;
+        padding: 11px;
+      }
+
+      .bar-row .track {
+        grid-column: 1 / -1;
+        order: 3;
+      }
+
+      .name {
+        font-size: 14px;
+      }
+
+      .score {
+        font-size: 17px;
+      }
+
+      .interpretation {
+        padding: 13px;
+        font-size: 13px;
+      }
+
+      .detail-card {
+        padding: 14px;
+      }
+
+      .detail-card h2 {
+        font-size: 20px;
+      }
+
+      .trait-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">Jung Archetype Test</div>
+        <h1>荣格12人格原型测试</h1>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main>
+        <form id="quizForm"></form>
+        <section class="submit-page" id="submitPage">
+          <div>
+            <p id="submitPageText">点击提交后查看你的 12 原型排序结果。</p>
+            <button id="submitBtn" type="button">提交</button>
+          </div>
+        </section>
+        <div class="actions">
+          <span class="hint" id="submitHint">第 1 / 48 题</span>
+          <div class="action-buttons">
+            <button class="secondary" id="prevBtn" type="button">上一题</button>
+            <button class="secondary" id="nextBtn" type="button">下一题</button>
+          </div>
+        </div>
+      </main>
+
+      <aside>
+        <div class="progress-text">
+          <span>答题进度</span>
+          <b id="progressLabel">0 / 48</b>
+        </div>
+        <div class="progress"><i id="progressBar"></i></div>
+      </aside>
+    </div>
+
+    <section class="result-panel" id="resultPanel" aria-live="polite">
+      <div class="top-card" id="topCard"></div>
+      <div class="bars" id="bars"></div>
+      <div class="detail-card" id="topDetail"></div>
+      <div class="interpretation">
+        <b>解读提示：</b>最高分是你的候选主导原型，第二高分是辅助原型，第三高分可视为情境原型。高分不代表更好，低分也不代表不好，只说明这个原型在你当前的行为和动机中是否更活跃。
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const archetypes = {
+      innocent: {
+        zh: "天真者",
+        en: "Innocent",
+        desc: "追求安心、纯粹与美好，倾向用更简单、更善意的方式理解世界。"
+      },
+      explorer: {
+        zh: "探索者",
+        en: "Explorer",
+        desc: "追求自由、真实与自我路径，喜欢通过体验确认什么真正适合自己。"
+      },
+      sage: {
+        zh: "智者",
+        en: "Sage",
+        desc: "追求真相、理解与判断力，擅长拆解复杂问题并寻找依据。"
+      },
+      hero: {
+        zh: "英雄",
+        en: "Hero",
+        desc: "追求突破、行动与承担，面对挑战时容易进入解决问题的状态。"
+      },
+      outlaw: {
+        zh: "反叛者",
+        en: "Outlaw",
+        desc: "追求破局、真实与解放，能敏锐看见不合理规则和虚假秩序。"
+      },
+      magician: {
+        zh: "魔法师",
+        en: "Magician",
+        desc: "追求转化、愿景与质变，擅长寻找关键机制让改变发生。"
+      },
+      everyman: {
+        zh: "凡夫俗子",
+        en: "Everyman",
+        desc: "追求真实、平等与归属，重视普通人的感受和可接近的连接。"
+      },
+      lover: {
+        zh: "情人",
+        en: "Lover",
+        desc: "追求亲密、美感与被珍视，敏感于关系、氛围和体验质感。"
+      },
+      jester: {
+        zh: "弄臣",
+        en: "Jester",
+        desc: "追求快乐、松弛与释放，善于用幽默和轻松表达缓解压力。"
+      },
+      caregiver: {
+        zh: "照顾者",
+        en: "Caregiver",
+        desc: "追求支持、保护与分担，容易察觉他人压力并用行动提供照顾。"
+      },
+      creator: {
+        zh: "创造者",
+        en: "Creator",
+        desc: "追求原创、表达与建构，喜欢把想法变成作品、方案或系统。"
+      },
+      ruler: {
+        zh: "统治者",
+        en: "Ruler",
+        desc: "追求秩序、标准与掌控，擅长组织资源并推动系统稳定运行。"
+      }
+    };
+
+    const archetypeDetails = {
+      innocent: {
+        people: ["奥黛丽·赫本", "陶渊明", "圣方济各"],
+        purpose: "保持信任，看见美好。",
+        desire: "安全、纯粹、幸福、简单生活。",
+        fear: "被污染、被伤害、失去信任。",
+        strength: "乐观、真诚，能带来安心感。",
+        lesson: "真正的纯粹不是看不见黑暗，而是在理解现实后仍选择善意。"
+      },
+      explorer: {
+        people: ["徐霞客", "马可·波罗", "阿梅莉亚·埃尔哈特"],
+        purpose: "找到真正属于自己的路。",
+        desire: "自由、独立、真实自我。",
+        fear: "被困住、被定义、失去选择。",
+        strength: "勇于尝试、自主，能开拓新路径。",
+        lesson: "自由不只是离开束缚，也包括为自己的选择负责。"
+      },
+      sage: {
+        people: ["孔子", "苏格拉底", "爱因斯坦"],
+        purpose: "寻找真相，帮助人理解世界。",
+        desire: "知识、清晰、真理、判断力。",
+        fear: "无知、被骗、判断错误。",
+        strength: "分析、洞察、理性，能解释复杂问题。",
+        lesson: "真正的智慧不只是知道答案，而是让答案帮助人生活得更好。"
+      },
+      hero: {
+        people: ["花木兰", "纳尔逊·曼德拉", "丘吉尔"],
+        purpose: "通过挑战证明价值。",
+        desire: "成长、胜利、突破、掌控困难。",
+        fear: "软弱、失败、无能为力。",
+        strength: "勇气、行动力、坚持、抗压。",
+        lesson: "真正的强大不是永远赢，而是知道何时战斗、何时放下。"
+      },
+      outlaw: {
+        people: ["鲁迅", "切·格瓦拉", "乔布斯"],
+        purpose: "打破不合理的旧秩序。",
+        desire: "解放、真实、破局、重建规则。",
+        fear: "被控制、被压抑、失去自我。",
+        strength: "锋芒、勇气、批判力，能颠覆惯性。",
+        lesson: "破坏旧规则之后，还要能创造新的秩序。"
+      },
+      magician: {
+        people: ["沃尔特·迪士尼", "尼古拉·特斯拉", "乔布斯"],
+        purpose: "让转化发生，把愿景变成现实。",
+        desire: "改变现实、实现愿景、创造奇迹。",
+        fear: "平庸、失控、愿景破灭。",
+        strength: "洞察机制、整合资源，能创造转化体验。",
+        lesson: "真正的魔法不是制造幻觉，而是理解规律后促成改变。"
+      },
+      everyman: {
+        people: ["林肯", "汤姆·汉克斯", "雷锋"],
+        purpose: "建立归属，成为真实的一员。",
+        desire: "平等、连接、被接纳、真实生活。",
+        fear: "被排斥、被孤立、显得格格不入。",
+        strength: "亲近、共情、接地气，能建立信任。",
+        lesson: "归属感不是变得和所有人一样，而是在真实中与人连接。"
+      },
+      lover: {
+        people: ["克娄巴特拉", "伊丽莎白·泰勒", "李白"],
+        purpose: "深度感受人与世界的连接。",
+        desire: "爱、美、亲密、吸引、被珍视。",
+        fear: "被拒绝、失去魅力、情感断裂。",
+        strength: "感受力、美感、关系经营、感染力。",
+        lesson: "真正的爱不是被需要，而是在完整自我中建立连接。"
+      },
+      jester: {
+        people: ["卓别林", "马克·吐温", "周星驰"],
+        purpose: "释放压力，让生命重新轻盈。",
+        desire: "快乐、当下、幽默、自由表达。",
+        fear: "无聊、压抑、沉重、被规训。",
+        strength: "幽默、松弛，能创造气氛、化解尴尬。",
+        lesson: "快乐不是回避痛苦，而是让人有力量穿过痛苦。"
+      },
+      caregiver: {
+        people: ["南丁格尔", "特蕾莎修女", "宋庆龄"],
+        purpose: "减轻他人痛苦，让照顾可持续。",
+        desire: "保护、支持、分担、被需要。",
+        fear: "自私、冷漠、无法保护重要的人。",
+        strength: "共情、责任感、服务、持续陪伴。",
+        lesson: "真正的照顾不是耗尽自己，而是让彼此都能被支持。"
+      },
+      creator: {
+        people: ["达·芬奇", "毕加索", "曹雪芹"],
+        purpose: "创造有价值的新形式。",
+        desire: "表达、原创、建构、实现想象。",
+        fear: "平庸、复制、没有作品、失去表达。",
+        strength: "想象力、设计力、系统搭建、审美。",
+        lesson: "创造不是等完美灵感，而是持续把想法变成现实。"
+      },
+      ruler: {
+        people: ["秦始皇", "伊丽莎白一世", "拿破仑"],
+        purpose: "建立秩序，让系统稳定运转。",
+        desire: "掌控、标准、责任、影响力。",
+        fear: "混乱、失控、无序、失去权威。",
+        strength: "组织力、决策力、标准化、资源整合。",
+        lesson: "真正的领导不是控制一切，而是建立让别人也能成功的秩序。"
+      }
+    };
+
+    const questions = [
+      { id: 1, type: "sage", text: "面对重要决定时，我通常需要先弄清事实、逻辑和依据。" },
+      { id: 2, type: "caregiver", text: "当别人有压力、脆弱或需要支持时，我会自然想帮一把。" },
+      { id: 3, type: "explorer", text: "当生活或工作变得过于固定时，我会开始想寻找新的空间或可能性。" },
+      { id: 4, type: "ruler", text: "我比较害怕局面失控、标准不清，或没有人真正负责。" },
+      { id: 5, type: "lover", text: "我很在意关系、氛围、细节和彼此是否真的有连接。" },
+      { id: 6, type: "innocent", text: "有时我会因为不想面对复杂现实，而倾向于先把问题想得没那么严重。" },
+      { id: 7, type: "outlaw", text: "我常能指出系统里不合理、虚伪或需要被打破的地方。" },
+      { id: 8, type: "creator", text: "我擅长把想法变成作品、方案、结构、产品或具体呈现。" },
+      { id: 9, type: "hero", text: "遇到挑战时，我会自然进入“我要把它解决掉”的状态。" },
+      { id: 10, type: "everyman", text: "我比较害怕被排除在群体之外，或显得和大家格格不入。" },
+      { id: 11, type: "magician", text: "我会被“让事情发生质变”的可能性吸引，而不满足于小修小补。" },
+      { id: 12, type: "jester", text: "当气氛太沉重或太僵硬时，我会想让它轻松一点。" },
+      { id: 13, type: "innocent", text: "我倾向于相信善意，并希望用更轻、更正面的方式处理问题。" },
+      { id: 14, type: "sage", text: "我比较害怕自己在信息不足或判断错误的情况下行动。" },
+      { id: 15, type: "explorer", text: "我比较害怕被一套路径、身份或规则长期框住。" },
+      { id: 16, type: "ruler", text: "我擅长组织资源、做判断、定标准，并推动系统稳定运行。" },
+      { id: 17, type: "lover", text: "有时我会过度在意别人是否喜欢我，或者过度迎合关系里的期待。" },
+      { id: 18, type: "caregiver", text: "我比较害怕自己没有照顾好重要的人，或显得冷漠自私。" },
+      { id: 19, type: "outlaw", text: "当我感到规则不合理时，会很难假装没看见。" },
+      { id: 20, type: "creator", text: "我比较害怕只是复制别人，或做出来的东西没有自己的表达。" },
+      { id: 21, type: "hero", text: "我比较难接受自己显得软弱、无能或没有尽力。" },
+      { id: 22, type: "everyman", text: "我希望自己和别人之间是平等、真实、没有太多距离感的。" },
+      { id: 23, type: "magician", text: "我擅长找到关键杠杆，把人、资源或方法重新组合起来。" },
+      { id: 24, type: "jester", text: "有时我会用玩笑绕开真正严肃或需要承担的问题。" },
+      { id: 25, type: "outlaw", text: "我比较害怕被权威、传统或群体期待压到失去真实判断。" },
+      { id: 26, type: "sage", text: "我擅长拆解复杂问题，并把背后的原因或结构讲清楚。" },
+      { id: 27, type: "explorer", text: "我习惯通过尝试、观察和亲身体验来确认什么适合自己。" },
+      { id: 28, type: "ruler", text: "有时我会因为想确保结果，而变得过度控制或不容易放手。" },
+      { id: 29, type: "lover", text: "我对美感、吸引力、亲密感和体验质感比较敏感。" },
+      { id: 30, type: "innocent", text: "我常常希望事情能回到更简单、更干净、更不用防备的状态。" },
+      { id: 31, type: "outlaw", text: "有时我会先反对，再思考破局之后要建立什么。" },
+      { id: 32, type: "creator", text: "我会被“从无到有做出一个东西”的过程吸引。" },
+      { id: 33, type: "hero", text: "我在压力下通常会更有行动力，也愿意扛责任。" },
+      { id: 34, type: "everyman", text: "我容易理解普通人的感受，也会注意“大家能不能接受”。" },
+      { id: 35, type: "magician", text: "我比较害怕一个愿景最后只是停在想象里，无法真正发生。" },
+      { id: 36, type: "jester", text: "我比较害怕生活或工作变得无聊、压抑、没有余地。" },
+      { id: 37, type: "explorer", text: "有时我会因为想保留选择，而不太愿意过早承诺或定下来。" },
+      { id: 38, type: "caregiver", text: "有时我会承担太多，甚至把自己的需求放到很后面。" },
+      { id: 39, type: "sage", text: "有时我会停留在分析和观察里，行动比别人慢一点。" },
+      { id: 40, type: "innocent", text: "当一个环境里充满算计、冲突或不确定性时，我会明显消耗。" },
+      { id: 41, type: "hero", text: "有时我会把问题过度理解成一场必须赢的战斗。" },
+      { id: 42, type: "everyman", text: "有时我会为了不显得特别，而压低自己的锋芒或真实想法。" },
+      { id: 43, type: "magician", text: "有时我会高估转化速度，或让别人对结果抱有过高期待。" },
+      { id: 44, type: "jester", text: "我常能用幽默、反差或轻松表达，让别人放松下来。" },
+      { id: 45, type: "lover", text: "我比较害怕被冷落、被拒绝，或一段关系变得没有温度。" },
+      { id: 46, type: "creator", text: "有时我会因为追求更好、更完整，而迟迟不愿交付。" },
+      { id: 47, type: "ruler", text: "当事情混乱时，我会自然想建立规则、边界、责任和秩序。" },
+      { id: 48, type: "caregiver", text: "我擅长察觉别人没说出口的需求，并用行动提供支持。" }
+    ];
+
+    const form = document.getElementById("quizForm");
+    const layout = document.querySelector(".layout");
+    const progressLabel = document.getElementById("progressLabel");
+    const progressBar = document.getElementById("progressBar");
+    const submitPage = document.getElementById("submitPage");
+    const submitPageText = document.getElementById("submitPageText");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const submitBtn = document.getElementById("submitBtn");
+    const submitHint = document.getElementById("submitHint");
+    const resultPanel = document.getElementById("resultPanel");
+    const topCard = document.getElementById("topCard");
+    const bars = document.getElementById("bars");
+    const topDetail = document.getElementById("topDetail");
+    let currentIndex = 0;
+    let returnToSubmitAfterAnswer = false;
+
+    function renderQuestions() {
+      form.innerHTML = questions.map(q => {
+        const choices = [1, 2, 3, 4, 5].map(score => `
+          <label class="choice" title="${score} 分">
+            <input type="radio" name="q${q.id}" value="${score}" data-type="${q.type}">
+            ${score}
+          </label>
+        `).join("");
+
+        return `
+          <section class="question" data-index="${q.id - 1}">
+            <div class="q-text">
+              <span class="q-num">${q.id}</span>
+              <span>${q.text}</span>
+            </div>
+            <div class="choices" aria-label="第 ${q.id} 题评分">
+              ${choices}
+            </div>
+            <div class="score-legend" aria-hidden="true">
+              <span>非常<br>不认同</span>
+              <span>比较<br>不认同</span>
+              <span>一般</span>
+              <span>比较<br>认同</span>
+              <span>非常<br>认同</span>
+            </div>
+          </section>
+        `;
+      }).join("");
+    }
+
+    function getAnsweredCount() {
+      return [...new FormData(form).entries()].length;
+    }
+
+    function getFirstMissingIndex() {
+      return questions.findIndex(q => !form.querySelector(`input[name="q${q.id}"]:checked`));
+    }
+
+    function isSubmitPage() {
+      return currentIndex === questions.length;
+    }
+
+    function isCurrentAnswered() {
+      if (isSubmitPage()) return true;
+      const q = questions[currentIndex];
+      return Boolean(form.querySelector(`input[name="q${q.id}"]:checked`));
+    }
+
+    function markCurrentNeedsAnswer() {
+      const active = form.querySelector(".question.is-active");
+      if (active) {
+        active.classList.add("needs-answer");
+        window.setTimeout(() => active.classList.remove("needs-answer"), 900);
+      }
+      submitHint.textContent = `请先回答第 ${currentIndex + 1} 题`;
+    }
+
+    function showQuestion(index) {
+      currentIndex = Math.max(0, Math.min(index, questions.length));
+      form.querySelectorAll(".question").forEach((el, i) => {
+        el.classList.toggle("is-active", i === currentIndex);
+        el.classList.remove("needs-answer");
+      });
+      submitPage.classList.toggle("is-active", isSubmitPage());
+      updateProgress();
+      layout.style.display = "";
+      resultPanel.classList.remove("is-visible");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateProgress() {
+      const count = getAnsweredCount();
+      const total = questions.length;
+      progressLabel.textContent = `${count} / ${total}`;
+      progressBar.style.width = `${count / total * 100}%`;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = false;
+      prevBtn.classList.toggle("is-hidden", isSubmitPage());
+      nextBtn.classList.toggle("is-hidden", isSubmitPage());
+
+      if (isSubmitPage()) {
+        submitHint.textContent = count === total ? "已完成全部 48 题" : `已完成 ${count} / ${total} 题`;
+        submitPageText.textContent = count === total
+          ? "点击提交后查看你的 12 原型排序结果。"
+          : "仍有题目未作答，点击提交后会返回第一道漏答题。";
+      } else {
+        const answered = form.querySelector(`input[name="q${questions[currentIndex].id}"]:checked`);
+        submitHint.textContent = `第 ${currentIndex + 1} / ${total} 题${answered ? " · 已作答" : ""}`;
+      }
+    }
+
+    function calculateResults() {
+      const raw = Object.keys(archetypes).reduce((acc, key) => {
+        acc[key] = 0;
+        return acc;
+      }, {});
+
+      questions.forEach(q => {
+        const selected = form.querySelector(`input[name="q${q.id}"]:checked`);
+        raw[q.type] += Number(selected.value);
+      });
+
+      return Object.entries(raw).map(([key, value]) => ({
+        key,
+        raw: value,
+        score: value * 5,
+        ...archetypes[key]
+      })).sort((a, b) => b.score - a.score || a.zh.localeCompare(b.zh, "zh-CN"));
+    }
+
+    function tier(score) {
+      if (score >= 80) return "强主导原型";
+      if (score >= 60) return "活跃原型";
+      if (score >= 40) return "中性原型";
+      return "低活跃原型";
+    }
+
+    function renderResults(results) {
+      const top = results[0];
+      topCard.innerHTML = `
+        <div>
+          <small>你的最高分原型 · ${tier(top.score)}</small>
+          <h3>${top.zh} ${top.en}</h3>
+          <p>${top.desc}</p>
+        </div>
+        <div class="top-score">${top.score}<span>/ 100</span></div>
+      `;
+
+      bars.innerHTML = results.map((item, index) => `
+        <div class="bar-row ${index === 0 ? "is-top" : ""}">
+          <div class="name">${index + 1}. ${item.zh}<small>${item.en} · ${tier(item.score)}</small></div>
+          <div class="track"><div class="fill" style="width:${item.score}%"></div></div>
+          <div class="score">${item.score}</div>
+        </div>
+      `).join("");
+
+      const detail = archetypeDetails[top.key];
+      topDetail.innerHTML = `
+        <h2>${top.zh}原型解读</h2>
+        <p class="detail-lead">历史上常被理解为这一原型气质的人物：</p>
+        <div class="people-list">
+          ${detail.people.map(person => `<span class="person-pill">${person}</span>`).join("")}
+        </div>
+        <div class="trait-grid">
+          <div class="trait"><b>Purpose</b><span>${detail.purpose}</span></div>
+          <div class="trait"><b>Desire</b><span>${detail.desire}</span></div>
+          <div class="trait"><b>Fear</b><span>${detail.fear}</span></div>
+          <div class="trait"><b>Strength</b><span>${detail.strength}</span></div>
+          <div class="trait"><b>Life Lesson</b><span>${detail.lesson}</span></div>
+        </div>
+      `;
+
+      resultPanel.classList.add("is-visible");
+      layout.style.display = "none";
+      resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function goNext() {
+      if (!isCurrentAnswered()) {
+        markCurrentNeedsAnswer();
+        return;
+      }
+      if (currentIndex < questions.length - 1) {
+        showQuestion(currentIndex + 1);
+      } else {
+        showQuestion(questions.length);
+      }
+    }
+
+    function handleSubmit() {
+      const missingIndex = getFirstMissingIndex();
+      if (missingIndex !== -1) {
+        returnToSubmitAfterAnswer = true;
+        showQuestion(missingIndex);
+        submitHint.textContent = `第 ${missingIndex + 1} 题未作答，请补答`;
+        return;
+      }
+      renderResults(calculateResults());
+    }
+
+    renderQuestions();
+    showQuestion(0);
+    form.addEventListener("change", event => {
+      if (!event.target.matches("input[type='radio']")) return;
+      updateProgress();
+      window.setTimeout(() => {
+        if (returnToSubmitAfterAnswer) {
+          returnToSubmitAfterAnswer = false;
+          showQuestion(questions.length);
+        } else {
+          goNext();
+        }
+      }, 180);
+    });
+    prevBtn.addEventListener("click", () => showQuestion(currentIndex - 1));
+    nextBtn.addEventListener("click", goNext);
+    submitBtn.addEventListener("click", handleSubmit);
+  </script>
+</body>
+</html>
